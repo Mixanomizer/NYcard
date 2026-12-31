@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>С Новым годом! ✨</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифтов с Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Montserrat:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      // Настройка кастомных пастельных цветов и шрифтов в Tailwind
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              milk: "#FAF7F2",
+              powder: "#F2E6E4",
+              sage: "#DCE5E0",
+              winterblue: "#E1EBF0",
+              beige: "#EADFD3",
+              gold: "#C8A97E",
+              goldlight: "#DFC9A6",
+              cocoa: "#5C4F48",
+              muted: "#877870",
+            },
+            fontFamily: {
+              serif: ['"Cormorant Garamond"', "serif"],
+              hand: ['"Caveat"', "cursive"],
+              sans: ['"Montserrat"', "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      /* Плавная прокрутка */
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        background: linear-gradient(
+          160deg,
+          #faf7f2 0%,
+          #f2e6e4 35%,
+          #e1ebf0 70%,
+          #dce5e0 100%
+        );
+        background-attachment: fixed;
+        color: #5c4f48;
+        overflow-x: hidden;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Холст для снежинок и конфетти на весь экран */
+      #snowCanvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      #confettiCanvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 60;
+      }
+
+      /* Стили для карточек Полароид */
+      .polaroid {
+        background: #ffffff;
+        padding: 12px 12px 24px 12px;
+        border-radius: 6px;
+        box-shadow:
+          0 12px 28px rgba(92, 79, 72, 0.08),
+          0 2px 6px rgba(92, 79, 72, 0.04);
+        transition:
+          transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.35s ease;
+        position: relative;
+      }
+
+      /* Декоративный полупрозрачный скотч сверху карточки */
+      .polaroid::before {
+        content: "";
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        transform: translateX(-50%) rotate(-2deg);
+        width: 72px;
+        height: 22px;
+        background: rgba(234, 223, 211, 0.65);
+        border-left: 1px dashed rgba(200, 169, 126, 0.3);
+        border-right: 1px dashed rgba(200, 169, 126, 0.3);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+        z-index: 2;
+      }
+
+      .polaroid:hover,
+      .polaroid:active {
+        transform: scale(1.03) rotate(0deg) !important;
+        box-shadow: 0 18px 36px rgba(92, 79, 72, 0.14);
+        z-index: 5;
+      }
+
+      /* Мягкое золотистое свечение для кнопок */
+      .btn-gold {
+        background: linear-gradient(135deg, #d5b88e 0%, #c8a97e 100%);
+        box-shadow: 0 8px 20px rgba(200, 169, 126, 0.35);
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+      .btn-gold:active {
+        transform: scale(0.96);
+        box-shadow: 0 4px 12px rgba(200, 169, 126, 0.3);
+      }
+
+      /* Плавное появление элементов при скролле */
+      .reveal {
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 0.8s ease-out,
+          transform 0.8s ease-out;
+      }
+      .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Анимация лайтбокса */
+      .lightbox {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+      .lightbox.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .lightbox-img {
+        transform: scale(0.9);
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .lightbox.active .lightbox-img {
+        transform: scale(1);
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased min-h-screen relative">
+    <!-- Холсты для анимаций -->
+    <canvas id="snowCanvas"></canvas>
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Основной контейнер (оптимизирован под ширину смартфона) -->
+    <main class="relative z-20 max-w-md mx-auto px-5 pb-16">
+      <!-- ==========================================
+             1. ШАПКА И ВСТУПЛЕНИЕ (ПЕРВЫЙ ЭКРАН)
+             ========================================== -->
+      <section
+        class="min-h-[92vh] flex flex-col items-center justify-center text-center py-10"
+      >
+        <!-- Небольшой зимний декор сверху -->
+        <div class="mb-4 text-gold text-2xl tracking-widest opacity-80">
+          ✦ ❄ ✦
+        </div>
+
+        <!-- Карточка-обложка -->
+        <div
+          class="bg-white/60 backdrop-blur-md border border-white/80 rounded-3xl p-8 shadow-[0_10px_40px_rgba(92,79,72,0.06)] w-full"
+        >
+          <p
+            class="text-xs uppercase tracking-[0.25em] text-muted mb-3 font-medium"
+          >
+            Теплое поздравление
+          </p>
+
+          <h1
+            class="font-serif text-5xl font-semibold text-cocoa leading-tight mb-2"
+          >
+            С Новым годом!
+          </h1>
+
+          <p class="font-hand text-3xl text-gold mb-6">
+            Пусть он будет волшебным
+          </p>
+
+          <!-- Разделитель -->
+          <div class="w-16 h-[1px] bg-goldlight mx-auto mb-6"></div>
+
+          <!-- Вступительный текст (можно заменить на свой) -->
+          <p class="text-sm leading-relaxed text-cocoa/90 font-light mb-8">
+            Этот год был очень необычный. Мы как в океане, где безмятежность и
+            наслождение, в миг могли сменитья на шторм. У нас были разлуки и
+            недопонимания... но он подарил нам много светлых моментов, улыбок и
+            уютных вечеров. Пусть наступающий год бережно сохранит всё самое
+            дорогое и принесёт ещё больше тепла, чудес, счастья, возможностей и
+            ясности!
+          </p>
+
+          <!-- Кнопка плавного перехода к фото -->
+          <a
+            href="#memories"
+            class="btn-gold inline-flex items-center justify-center gap-2 text-white font-medium text-sm px-8 py-3.5 rounded-full w-full sm:w-auto"
+          >
+            <span>Открыть открытку</span>
+            <svg
+              class="w-4 h-4 animate-bounce"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M19 14l-7 7m0 0l-7-7m7 7V3"
+              ></path>
+            </svg>
+          </a>
+        </div>
+      </section>
+
+      <!-- ==========================================
+             2. ГАЛЕРЕЯ «ПОЛАРОИД» С ПОЖЕЛАНИЯМИ
+             ========================================== -->
+      <section id="memories" class="pt-6 pb-12">
+        <div class="text-center mb-10 reveal">
+          <h2 class="font-serif text-3xl font-semibold text-cocoa mb-1">
+            Тёплые моменты
+          </h2>
+          <p class="text-xs text-muted tracking-wider uppercase">
+            Нажми на фото, чтобы рассмотреть ближе
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-10">
+          <!-- 
+                  === КАРТОЧКА 1 ===
+                  Чтобы вставить своё фото: замените ссылку в src="..." и data-full="..."
+                  Чтобы изменить подпись: отредактируйте текст внутри <p>...</p>
+                -->
+          <article
+            class="polaroid -rotate-2 reveal cursor-pointer"
+            onclick="openLightbox(this)"
+          >
+            <div
+              class="aspect-[4/3] w-full overflow-hidden rounded-sm bg-beige/40"
+            >
+              <img
+                src="imagwe.png"
+                alt="воспоминание 1"
+                class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                onerror="
+                  this.src =
+                    'https://placehold.co/800x600/EADFD3/5C4F48?text=Фото+1'
+                "
+              />
+            </div>
+            <div class="mt-4 text-center px-2">
+              <p class="font-hand text-2xl text-cocoa leading-snug">
+                Крепкого здоровья, гармонии в сердце и много поводов для
+                искренней радости в новом году!
+              </p>
+            </div>
+          </article>
+
+          <!-- === КАРТОЧКА 2 === -->
+          <article
+            class="polaroid rotate-2 reveal cursor-pointer"
+            onclick="openLightbox(this)"
+          >
+            <div
+              class="aspect-[4/3] w-full overflow-hidden rounded-sm bg-powder/50"
+            >
+              <img
+                src="IMG_8456.JPG"
+                alt="воспоминание 2"
+                class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                onerror="
+                  this.src =
+                    'https://placehold.co/800x600/F2E6E4/5C4F48?text=Фото+2'
+                "
+              />
+            </div>
+            <div class="mt-4 text-center px-2">
+              <p class="font-hand text-2xl text-cocoa leading-snug">
+                Желаю, чтобы рядом всегда были те, кто согревает душу и
+                заставляет улыбаться.
+              </p>
+            </div>
+          </article>
+
+          <!-- === КАРТОЧКА 4 === -->
+          <article
+            class="polaroid rotate-1 reveal cursor-pointer"
+            onclick="openLightbox(this)"
+          >
+            <div
+              class="aspect-[auto] w-full overflow-hidden rounded-sm bg-sage/60"
+            >
+              <img
+                src="IMG_1586.JPG"
+                alt="Зимнее воспоминание 4"
+                class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                onerror="
+                  this.src =
+                    'https://placehold.co/800x600/DCE5E0/5C4F48?text=Фото+4'
+                "
+              />
+            </div>
+            <div class="mt-4 text-center px-2">
+              <p class="font-hand text-2xl text-cocoa leading-snug">
+                И хватало времени на всех друзей!
+              </p>
+            </div>
+          </article>
+
+          <!-- === КАРТОЧКА 3 === -->
+          <article
+            class="polaroid -rotate-1 reveal cursor-pointer"
+            onclick="openLightbox(this)"
+          >
+            <div
+              class="aspect-[auto] w-full overflow-hidden rounded-sm bg-winterblue/60"
+            >
+              <img
+                src="Screenshot_2026-12-31-18-04-32-80_1c337646f29875672b5a61192b9010f9.jpg"
+                alt="Зимнее воспоминание 3"
+                class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                onerror="
+                  this.src =
+                    'https://placehold.co/800x600/E1EBF0/5C4F48?text=Фото+3'
+                "
+              />
+            </div>
+            <div class="mt-4 text-center px-2">
+              <p class="font-hand text-2xl text-cocoa leading-snug">
+                Пусть самые смелые мечты сбываются легко и красиво, словно по
+                взмаху волшебной палочки!
+              </p>
+            </div>
+          </article>
+
+          <!-- === КАРТОЧКА 4 === -->
+          <article
+            class="polaroid rotate-1 reveal cursor-pointer"
+            onclick="openLightbox(this)"
+          >
+            <div
+              class="aspect-[auto] w-full overflow-hidden rounded-sm bg-sage/60"
+            >
+              <img
+                src="IMG_20260926_152319_1.jpg"
+                alt="Зимнее воспоминание 4"
+                class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                onerror="
+                  this.src =
+                    'https://placehold.co/800x600/DCE5E0/5C4F48?text=Фото+4'
+                "
+              />
+            </div>
+            <div class="mt-4 text-center px-2">
+              <p class="font-hand text-2xl text-cocoa leading-snug">
+                Пусть новый год будет наполнен новыми путешествиями и
+                возможностями!
+              </p>
+            </div>
+          </article>
+
+          <!-- === КАРТОЧКА 5 === -->
+          <article
+            class="polaroid rotate-1 reveal cursor-pointer"
+            onclick="openLightbox(this)"
+          >
+            <div
+              class="aspect-[auto] w-full overflow-hidden rounded-sm bg-sage/60"
+            >
+              <img
+                src="photo_2026-10-23_13-51-22.jpg"
+                alt="Зимнее воспоминание 5"
+                class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                onerror="
+                  this.src =
+                    'https://placehold.co/800x600/DCE5E0/5C4F48?text=Фото+4'
+                "
+              />
+            </div>
+            <div class="mt-4 text-center px-2">
+              <p class="font-hand text-2xl text-cocoa leading-snug">
+                Желаю найти свое внутреннее "Я" и не ссориться с ним!
+              </p>
+            </div>
+          </article>
+
+          <!-- === КАРТОЧКА 6 === -->
+          <article
+            class="polaroid rotate-1 reveal cursor-pointer"
+            onclick="openLightbox(this)"
+          >
+            <div
+              class="aspect-[auto] w-full overflow-hidden rounded-sm bg-sage/60"
+            >
+              <img
+                src="2026-11-07. Хэллоуин в Колюткино. 5101.jpg"
+                alt="Зимнее воспоминание 6"
+                class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                onerror="
+                  this.src =
+                    'https://placehold.co/800x600/DCE5E0/5C4F48?text=Фото+4'
+                "
+              />
+            </div>
+            <div class="mt-4 text-center px-2">
+              <p class="font-hand text-2xl text-cocoa leading-snug">
+                Спасибо тебе за время проведенное вместе, за встречи со вкусом
+                салчичона, за открытость, за новые мечты, за то, кем я стал
+                рядом с тобой!
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==========================================
+             3. ИНТЕРАКТИВНЫЙ ГЕНЕРАТОР ПОЖЕЛАНИЙ
+             ========================================== -->
+      <section class="mt-8 text-center reveal">
+        <div
+          class="bg-white/65 backdrop-blur-md border border-white/80 rounded-3xl p-7 shadow-[0_10px_35px_rgba(92,79,72,0.06)]"
+        >
+          <span class="text-2xl mb-2 block">✨</span>
+          <h3 class="font-serif text-2xl font-semibold text-cocoa mb-2">
+            Небольшое предсказание
+          </h3>
+          <p class="text-xs text-muted mb-6">
+            Нажми на кнопку и поймай своё персональное пожелание на этот год
+          </p>
+
+          <!-- Блок вывода случайного пожелания -->
+          <div
+            id="wishBox"
+            class="min-h-[84px] flex items-center justify-center bg-milk/90 border border-gold/25 rounded-2xl px-4 py-4 mb-6 transition-all duration-300"
+          >
+            <p id="wishText" class="font-hand text-2xl text-cocoa/80 italic">
+              Здесь появится твоё пожелание...
+            </p>
+          </div>
+
+          <!-- Кнопка запуска -->
+          <button
+            onclick="catchWish()"
+            class="btn-gold text-white font-medium text-sm px-7 py-3.5 rounded-full w-full flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Поймать новогоднее пожелание</span>
+            <span>🎁</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Подпись внизу -->
+      <footer class="text-center mt-12 text-xs text-muted font-light">
+        <p class="font-hand text-2xl text-gold mb-1">С любовью и теплом</p>
+        <p>С Новым годом! ❄</p>
+      </footer>
+    </main>
+
+    <!-- ==========================================
+         4. ЛАЙТБОКС ДЛЯ ПРОСМОТРА ФОТО КРУПНЕЕ
+         ========================================== -->
+    <div
+      id="lightbox"
+      class="lightbox fixed inset-0 z-50 bg-cocoa/80 backdrop-blur-sm flex items-center justify-center p-4"
+      onclick="closeLightbox()"
+    >
+      <div
+        class="relative max-w-md w-full bg-white p-3 pb-6 rounded-xl shadow-2xl lightbox-img"
+        onclick="event.stopPropagation()"
+      >
+        <!-- Кнопка закрытия -->
+        <button
+          onclick="closeLightbox()"
+          class="absolute -top-3 -right-3 w-9 h-9 bg-white text-cocoa rounded-full shadow-md flex items-center justify-center font-bold text-lg hover:bg-milk transition-colors"
+        >
+          ✕
+        </button>
+        <img
+          id="lightboxImage"
+          src=""
+          alt="Увеличенное фото"
+          class="w-full h-auto max-h-[65vh] object-contain rounded-md bg-milk"
+        />
+        <p
+          id="lightboxCaption"
+          class="font-hand text-2xl text-cocoa text-center mt-4 px-2 leading-snug"
+        ></p>
+      </div>
+    </div>
+
+    <script>
+      /* ==========================================
+           1. ЛОГИКА СЛУЧАЙНЫХ ПОЖЕЛАНИЙ + КОНФЕТТИ
+           ========================================== */
+      const wishes = [
+        "В новом году ты будешь утопать в любви и страсти🤍",
+        "Этот год принесёт путешествие мечты и море вдохновения ✈️",
+        "Ты обретешь настоящий баланс и спокойствие! 🌟",
+        "Тебя ждёт много уютных вечеров в компании самых любимых людей ☕",
+        "Пусть финансовая удача и приятные сюрпризы преследуют тебя весь год! 🎁",
+        "В новом году тебя ждет такой же стремительный рост в карьере, как цены на продукты! ❄",
+        "Этот год станет временем красивых перемен и новых открытий ✨",
+      ];
+
+      let lastWishIndex = -1;
+
+      function catchWish() {
+        const wishText = document.getElementById("wishText");
+        const wishBox = document.getElementById("wishBox");
+
+        // Выбираем случайное пожелание, отличное от предыдущего
+        let newIndex;
+        do {
+          newIndex = Math.floor(Math.random() * wishes.length);
+        } while (newIndex === lastWishIndex && wishes.length > 1);
+        lastWishIndex = newIndex;
+
+        // Плавная смена текста
+        wishBox.classList.add("scale-95", "opacity-70");
+        setTimeout(() => {
+          wishText.textContent = wishes[newIndex];
+          wishText.classList.remove("italic", "text-cocoa/80");
+          wishText.classList.add("text-cocoa");
+          wishBox.classList.remove("scale-95", "opacity-70");
+        }, 180);
+
+        // Запускаем нежное золотисто-пастельное конфетти
+        launchConfetti();
+      }
+
+      /* ==========================================
+           2. ЛАЙТБОКС (ПРОСМОТР ФОТО)
+           ========================================== */
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImage = document.getElementById("lightboxImage");
+      const lightboxCaption = document.getElementById("lightboxCaption");
+
+      function openLightbox(card) {
+        const img = card.querySelector("img");
+        const caption = card.querySelector("p");
+
+        lightboxImage.src = img.src;
+        lightboxCaption.textContent = caption ? caption.textContent : "";
+        lightbox.classList.add("active");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove("active");
+        document.body.style.overflow = "";
+      }
+
+      /* ==========================================
+           3. ПОЯВЛЕНИЕ КАРТОЧЕК ПРИ СКРОЛЛЕ
+           ========================================== */
+      const observerOptions = {
+        threshold: 0.15,
+        rootMargin: "0px 0px -30px 0px",
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+          }
+        });
+      }, observerOptions);
+
+      document
+        .querySelectorAll(".reveal")
+        .forEach((el) => observer.observe(el));
+
+      /* ==========================================
+           4. АНИМАЦИЯ ПАДАЮЩИХ СНЕЖИНОК
+           ========================================== */
+      const snowCanvas = document.getElementById("snowCanvas");
+      const snowCtx = snowCanvas.getContext("2d");
+      let snowflakes = [];
+
+      function resizeCanvases() {
+        snowCanvas.width = window.innerWidth;
+        snowCanvas.height = window.innerHeight;
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+
+      function initSnow() {
+        snowflakes = [];
+        const count = Math.min(window.innerWidth / 8, 60); // Оптимальное число для мобильных
+        for (let i = 0; i < count; i++) {
+          snowflakes.push({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            radius: Math.random() * 2.5 + 1,
+            speedY: Math.random() * 0.8 + 0.3,
+            speedX: Math.random() * 0.4 - 0.2,
+            opacity: Math.random() * 0.55 + 0.25,
+          });
+        }
+      }
+
+      function animateSnow() {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        snowflakes.forEach((flake) => {
+          snowCtx.beginPath();
+          snowCtx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+          snowCtx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+          snowCtx.fill();
+
+          flake.y += flake.speedY;
+          flake.x += flake.speedX + Math.sin(flake.y * 0.01) * 0.2;
+
+          if (flake.y > snowCanvas.height) {
+            flake.y = -5;
+            flake.x = Math.random() * snowCanvas.width;
+          }
+          if (flake.x > snowCanvas.width) flake.x = 0;
+          if (flake.x < 0) flake.x = snowCanvas.width;
+        });
+        requestAnimationFrame(animateSnow);
+      }
+
+      /* ==========================================
+           5. АНИМАЦИЯ КОНФЕТТИ
+           ========================================== */
+      const confettiCanvas = document.getElementById("confettiCanvas");
+      const confettiCtx = confettiCanvas.getContext("2d");
+      let confettiParticles = [];
+      const confettiColors = [
+        "#C8A97E",
+        "#DFC9A6",
+        "#F2E6E4",
+        "#DCE5E0",
+        "#E1EBF0",
+        "#FFFFFF",
+      ];
+
+      function launchConfetti() {
+        const originX = window.innerWidth / 2;
+        const originY = window.innerHeight * 0.72;
+
+        for (let i = 0; i < 65; i++) {
+          const angle = Math.random() * Math.PI - Math.PI; // Веером вверх
+          const velocity = Math.random() * 7 + 4;
+          confettiParticles.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * velocity + (Math.random() - 0.5) * 4,
+            vy: Math.sin(angle) * velocity - Math.random() * 3,
+            size: Math.random() * 6 + 4,
+            color:
+              confettiColors[Math.floor(Math.random() * confettiColors.length)],
+            rotation: Math.random() * 360,
+            rotSpeed: (Math.random() - 0.5) * 10,
+            opacity: 1,
+            gravity: 0.16,
+          });
+        }
+      }
+
+      function animateConfetti() {
+        confettiCtx.clearRect(
+          0,
+          0,
+          confettiCanvas.width,
+          confettiCanvas.height,
+        );
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const p = confettiParticles[i];
+          p.vy += p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotation += p.rotSpeed;
+          p.opacity -= 0.012;
+
+          if (p.opacity <= 0) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate((p.rotation * Math.PI) / 180);
+          confettiCtx.globalAlpha = p.opacity;
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          confettiCtx.restore();
+        }
+        requestAnimationFrame(animateConfetti);
+      }
+
+      // Запуск всех анимаций после загрузки страницы
+      window.addEventListener("resize", () => {
+        resizeCanvases();
+        initSnow();
+      });
+
+      window.onload = function () {
+        resizeCanvases();
+        initSnow();
+        animateSnow();
+        animateConfetti();
+      };
+    </script>
+  </body>
+</html>
